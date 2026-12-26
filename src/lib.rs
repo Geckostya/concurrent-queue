@@ -66,6 +66,11 @@ use std::error;
 
 use crate::bounded::Bounded;
 use crate::single::Single;
+/// How many times the queue has slept while another thread was finishing with a slot (Android).
+pub static WAITS: core::sync::atomic::AtomicU64 = core::sync::atomic::AtomicU64::new(0);
+/// Brings back the original waiting without sleep, for comparison (Android).
+pub static YIELD: core::sync::atomic::AtomicBool = core::sync::atomic::AtomicBool::new(false);
+
 use crate::sync::busy_wait;
 use crate::unbounded::Unbounded;
 

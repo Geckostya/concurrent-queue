@@ -44,10 +44,23 @@ mod sync_impl {
 
 pub(crate) use sync_impl::*;
 
+/// Another thread has claimed a slot and was preempted before finishing with it. When the process is limited to a few
+/// cores and the waiting threads have a higher priority, spinning keeps it off the CPU. A short sleep gives the core back.
+#[cfg(target_os = "android")]
+#[inline]
+pub(crate) fn stuck_wait() {
+    use core::sync::atomic::Ordering::Relaxed;
+    if crate::YIELD.load(Relaxed) { return; }
+    crate::WAITS.fetch_add(1, Relaxed);
+    std::thread::sleep(core::time::Duration::from_micros(5));
+}
+
 /// Notify the CPU that we are currently busy-waiting.
 #[inline]
 pub(crate) fn busy_wait() {
-    #[cfg(feature = "std")]
+    #[cfg(all(feature = "std", target_os = "android"))]
+    if crate::YIELD.load(core::sync::atomic::Ordering::Relaxed) { yield_now(); } else { stuck_wait(); }
+    #[cfg(all(feature = "std", not(target_os = "android")))]
     yield_now();
 
     #[cfg(not(feature = "std"))]

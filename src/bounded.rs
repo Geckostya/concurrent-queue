@@ -208,6 +208,9 @@ impl<T> Bounded<T> {
                 // Loom complains if there isn't an explicit busy wait here.
                 #[cfg(loom)]
                 busy_wait();
+                // Another thread has claimed the slot but has not finished with it. Spinning here took up to 50 ms.
+                #[cfg(target_os = "android")]
+                crate::sync::stuck_wait();
 
                 tail = self.tail.load(Ordering::Relaxed);
             } else {
@@ -280,6 +283,9 @@ impl<T> Bounded<T> {
                 // Loom complains if there isn't a busy-wait here.
                 #[cfg(loom)]
                 busy_wait();
+                // Another thread has claimed the slot but has not finished with it. Spinning here took up to 50 ms.
+                #[cfg(target_os = "android")]
+                crate::sync::stuck_wait();
 
                 head = self.head.load(Ordering::Relaxed);
             } else {
